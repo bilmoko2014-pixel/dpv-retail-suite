@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DPV AI Smart CSV Sorter — Food vs Non-Food Generator</title>
+  <style>
+    :root {
+      --bg-dark: #0b1914;
+      --bg-surface: #12261f;
+      --bg-card: #173329;
+      --border: #244d3e;
+      --emerald: #10b981;
+      --text: #f3f7f5;
+      --muted: #9cb5aa;
+      --amber: #f59e0b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg-dark); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+    header { background: var(--bg-surface); border-bottom: 1px solid var(--border); padding: 1rem 1.5rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; }
+    .brand { display: flex; align-items: center; gap: 0.75rem; }
+    .logo { position: relative; background: var(--bg-card); border: 2px solid #fff; padding: 0.3rem 0.6rem; border-radius: 8px; font-weight: 900; }
+    .dot { position: absolute; top: -4px; right: -4px; width: 9px; height: 9px; background: var(--emerald); border-radius: 2px; box-shadow: 0 0 8px var(--emerald); }
+    .badge { font-size: 0.75rem; color: var(--emerald); font-weight: 700; }
+    main { flex: 1; max-width: 1200px; width: 100%; margin: 0 auto; padding: 1.5rem; display: flex; flex-direction: column; gap: 1.25rem; }
+    .card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem; }
+    h2 { font-size: 1.15rem; margin-bottom: 0.5rem; }
+    p.sub { color: var(--muted); font-size: 0.88rem; margin-bottom: 1rem; }
+    textarea { width: 100%; background: var(--bg-dark); border: 1px solid var(--border); color: var(--text); padding: 0.85rem; border-radius: 8px; font-family: "Courier New", monospace; font-size: 0.9rem; line-height: 1.45; }
+    .controls { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 1rem; align-items: center; }
+    button { border: none; border-radius: 8px; padding: 0.75rem 1.25rem; font-weight: 700; cursor: pointer; font-size: 0.92rem; }
+    .btn-generate { background: var(--emerald); color: #052016; font-size: 1rem; padding: 0.85rem 1.6rem; box-shadow: 0 0 18px rgba(16,185,129,0.28); }
+    .btn-secondary { background: var(--bg-card); color: var(--text); border: 1px solid var(--border); }
+    .split-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.25rem; }
+    .pill-food { background: rgba(16,185,129,0.18); color: var(--emerald); padding: 0.2rem 0.6rem; border-radius: 999px; font-size: 0.75rem; font-weight: 700; }
+    .pill-nonfood { background: rgba(245,158,11,0.18); color: var(--amber); padding: 0.2rem 0.6rem; border-radius: 999px; font-size: 0.75rem; font-weight: 700; }
+    .table-wrap { overflow-x: auto; max-height: 340px; border: 1px solid var(--border); border-radius: 8px; margin: 0.75rem 0; }
+    table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.85rem; }
+    th, td { padding: 0.6rem 0.8rem; border-bottom: 1px solid var(--border); }
+    th { background: var(--bg-card); position: sticky; top: 0; }
+    select.cat-select { background: var(--bg-dark); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 0.25rem 0.45rem; font-size: 0.8rem; }
+    .download-bar { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+    footer { text-align: center; padding: 0.9rem; font-size: 0.8rem; color: var(--muted); border-top: 1px solid var(--border); background: var(--bg-surface); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">DPV<span class="dot"></span></div>
+      <div>
+        <strong>DPV AI Smart CSV Sorter</strong><br/>
+        <span class="badge">● 100% OFFLINE AUTO-SORT: FOOD vs NON-FOOD</span>
+      </div>
+    </div>
+    <div class="badge" id="summaryBadge">0 Items Ready</div>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>1. I-Paste Dito ang Listahan ng Paninda (Copy-Paste mula sa Excel, Messenger, o Notes)</h2>
+      <p class="sub">
+        Format na tinatanggap: <code>Pangalan ng Item, Presyo, Stock</code> (or kahit pangalan lang ng item per line). Kusang tutukuyin ng AI kung <strong>FOOD</strong> o <strong>NON-FOOD</strong>!
+      </p>
+      <textarea id="rawInput" rows="8" placeholder="Halimbawa:
+Lucky Me Pancit Canton Original, 16, 48
+Safeguard Pure White 60g, 25, 12
+Argentina Corned Beef 175g, 42, 24
+Surf Powder Fabcon 65g, 15, 30
+Nescafe Classic Stick 2g, 4, 120
+Joy Dishwashing Liquid Sachet, 12, 40
+Bear Brand Fortified 33g, 14, 35
+Colgate Toothpaste Sachet, 10, 25"></textarea>
+
+      <div class="controls">
+        <button id="generateBtn" class="btn-generate">⚡ GENERATE & AI SORT</button>
+        <button id="loadSampleBtn" class="btn-secondary">Load Sample Grocery List</button>
+        <button id="clearInputBtn" class="btn-secondary">Clear Text</button>
+      </div>
+    </section>
+
+    <section class="split-grid">
+      <!-- FOOD COLUMN -->
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <h2>🍔 FOOD ITEMS (<span id="foodCount">0</span>)</h2>
+          <span class="pill-food">FOOD CATEGORY</span>
+        </div>
+        <p class="sub">Auto-tagged na may <code>PAKI CHECK NG EXPIRATION</code> para sa StockList.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>SKU</th>
+                <th>Product Name</th>
+                <th>Price</th>
+                <th>Stock</th>
+                <th>Group</th>
+              </tr>
+            </thead>
+            <tbody id="foodTableBody"></tbody>
+          </table>
+        </div>
+        <div class="download-bar">
+          <button id="dlFoodPosCsv" class="btn-secondary">Download FOOD POS .CSV</button>
+          <button id="dlFoodStockCsv" class="btn-secondary">Download FOOD StockList .CSV</button>
+        </div>
+      </div>
+
+      <!-- NON-FOOD COLUMN -->
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <h2>🧴 NON-FOOD ITEMS (<span id="nonFoodCount">0</span>)</h2>
+          <span class="pill-nonfood">NON-FOOD CATEGORY</span>
+        </div>
+        <p class="sub">Sabon, shampoo, detergent, toiletries, household, atbp.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>SKU</th>
+                <th>Product Name</th>
+                <th>Price</th>
+                <th>Stock</th>
+                <th>Group</th>
+              </tr>
+            </thead>
+            <tbody id="nonFoodTableBody"></tbody>
+          </table>
+        </div>
+        <div class="download-bar">
+          <button id="dlNonFoodPosCsv" class="btn-secondary">Download NON-FOOD POS .CSV</button>
+          <button id="dlNonFoodStockCsv" class="btn-secondary">Download NON-FOOD StockList .CSV</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;">
+      <div>
+        <h2>2. Combined Ready-to-Import .CSV Files (Food + Non-Food)</h2>
+        <p class="sub" style="margin:0;">Naka-sort na nang hiwalay ang Food at Non-Food sa loob ng iisang file para diretso sa DPV POS at DPV StockList.</p>
+      </div>
+      <div class="download-bar">
+        <button id="dlAllPosCsv" class="btn-generate">Download ALL POS .CSV</button>
+        <button id="dlAllStockCsv" class="btn-secondary">Download ALL StockList .CSV</button>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    Powered by DPV Digital Solutions • © 2026
+  </footer>
+
+  <script>
+    // Offline Philippine Retail AI Classifier Dictionary (Food vs Non-Food)
+    const NON_FOOD_KEYWORDS = [
+      'safeguard', 'palmolive', 'sunsilk', 'head & shoulders', 'head and shoulders', 'clear', 'dove', 'creamsilk', 'cream silk',
+      'surf', 'ariel', 'tide', 'breeze', 'downy', 'zonrox', 'joy', 'smart', 'pride', 'calla', 'champion', 'perla',
+      'colgate', 'close up', 'closeup', 'hapee', 'toothbrush', 'toothpaste', 'sabon', 'soap', 'shampoo', 'conditioner',
+      'detergent', 'fabcon', 'bleach', 'dishwashing', 'tissue', 'napkin', 'modess', 'whisper', 'charmee', 'eq', 'pampers',
+      'diaper', 'alcohol', 'green cross', 'casino', 'betadine', 'band aid', 'cotton', 'rexona', 'axe', 'nivea', 'vaseline',
+      'ponds', 'eskinol', 'master', 'silka', 'kojie', 'lotion', 'deodorant', 'cologne', 'perfume', 'baby powder', 'johnson',
+      'baygon', 'off lotion', 'katol', 'lion tiger', 'posporo', 'match', 'lighter', 'candle', 'kandila', 'battery', 'eveready',
+      'plastic', 'sando bag', 'cup', 'spoon', 'fork', 'plate', 'foil', 'cling wrap', 'scotch brite', 'sponge', 'walis',
+      'floorwax', 'starwax', 'glade', 'albatross', 'lysol', 'domex', 'mr muscle', 'dog food', 'cat food', 'whiskas', 'pedigree',
+      'cigarette', 'marlboro', 'mighty', 'winston', 'fortune', 'camel', 'vape', 'pod'
+    ];
+
+    const FOOD_KEYWORDS = [
+      'lucky me', 'pancit', 'canton', 'noodles', 'nissin', 'payless', 'ho-mi', 'cup noodles', 'pasta', 'spaghetti',
+      'argentina', 'century', 'tuna', 'corned beef', 'sardines', 'ligo', '555', 'mega', 'youngs town', 'meat loaf', 'spam', 'maling',
+      'nescafe', 'kopiko', 'great taste', 'san mig', 'coffee', 'kape', 'milo', 'bear brand', 'birch tree', 'alaska', 'nido', 'milk', 'gatas',
+      'energen', 'swiss miss', 'coke', 'coca cola', 'sprite', 'royal', 'pepsi', 'mountain dew', 'rc', ' sting', 'cobra', 'gatorade',
+      'c2', 'zesto', 'plus', 'tang', 'nestea', 'eight o clock', 'water', 'wilkins', 'nature spring', 'absolute', 'summit',
+      'silver swan', 'datu puti', 'marca pina', 'soy sauce', 'toyo', 'vinegar', 'suka', 'patis', 'ufc', 'del monte', 'ketchup',
+      'mang tomas', 'knorr', 'maggi', 'magic sarap', 'ajinomoto', 'vetsin', 'asin', 'salt', 'sugar', 'asukal', 'mantika', 'oil', 'minola', 'baguio oil',
+      'bigas', 'rice', 'itlog', 'egg', 'tinapay', 'bread', 'gardenia', 'skyflakes', 'fita', 'rebisco', 'hansel', 'cream-o', 'oreo', 'stick-o',
+      'piattos', 'nova', 'vcut', 'chippy', 'mr chips', 'oishi', 'martys', 'cracklings', 'boy bawang', 'nagaraya', 'ding dong',
+      'maxx', 'mentos', 'snow bear', 'white rabbit', 'potchi', 'yema', 'chocolate', 'cloud 9', 'beng beng', 'flat tops', 'curly tops',
+      'ice cream', 'selecta', 'magnolia', 'hotdog', 'tender juicy', 'tocino', 'longganisa', 'ham', 'bacon', 'cheese', 'eden', 'cheez whiz',
+      'lady choice', 'mayonnaise', 'peanut butter', 'lily', 'jam', 'sardinas', 'biscuit', 'snack', 'juice', 'softdrinks', 'beer', 'red horse', 'emperador', 'alfonso', 'gin', 'tanduay'
+    ];
+
+    let classifiedItems = [];
+
+    function classifyProduct(name) {
+      const lower = name.toLowerCase();
+      for (const kw of NON_FOOD_KEYWORDS) {
+        if (lower.includes(kw)) return 'NON-FOOD';
+      }
+      for (const kw of FOOD_KEYWORDS) {
+        if (lower.includes(kw)) return 'FOOD';
+      }
+      // Smart heuristic: grams/ml with edible units vs household units
+      if (/(ml|liter|l)/.test(lower) && /(soap|wash|shampoo|lotion|bleach|cleaner|alcohol|cologne|fabcon)/.test(lower)) {
+        return 'NON-FOOD';
+      }
+      return 'FOOD';
+    }
+
+    function parseLine(line, index) {
+      // Support CSV (comma), Tab (Excel copy-paste), or Pipe
+      let parts = line.includes('	') ? line.split('	') : line.split(',');
+      parts = parts.map(p => p.replace(/^"|"$/g, '').trim()).filter(Boolean);
+
+      let sku = '';
+      let name = '';
+      let price = 0;
+      let stock = 10;
+
+      if (parts.length >= 4 && /^\d{6,}$/.test(parts[0])) {
+        sku = parts[0];
+        name = parts[1];
+        price = parseFloat(parts[2]) || 0;
+        stock = parseInt(parts[3], 10) || 10;
+      } else if (parts.length >= 3) {
+        name = parts[0];
+        price = parseFloat(parts[1]) || 0;
+        stock = parseInt(parts[2], 10) || 10;
+      } else if (parts.length === 2) {
+        name = parts[0];
+        price = parseFloat(parts[1]) || 0;
+      } else {
+        name = parts[0];
+      }
+
+      if (!sku) {
+        sku = 'DPV' + String(100000 + index + 1);
+      }
+
+      const group = classifyProduct(name);
+      return { id: index, sku, name, price, stock, group };
+    }
+
+    function renderTables() {
+      const foodItems = classifiedItems.filter(i => i.group === 'FOOD');
+      const nonFoodItems = classifiedItems.filter(i => i.group === 'NON-FOOD');
+
+      document.getElementById('foodCount').textContent = foodItems.length;
+      document.getElementById('nonFoodCount').textContent = nonFoodItems.length;
+      document.getElementById('summaryBadge').textContent = `${classifiedItems.length} Total (${foodItems.length} Food • ${nonFoodItems.length} Non-Food)`;
+
+      document.getElementById('foodTableBody').innerHTML = foodItems.map(item => rowHtml(item)).join('');
+      document.getElementById('nonFoodTableBody').innerHTML = nonFoodItems.map(item => rowHtml(item)).join('');
+    }
+
+    function rowHtml(item) {
+      return `
+        <tr>
+          <td>${item.sku}</td>
+          <td><strong>${item.name}</strong></td>
+          <td>₱${item.price.toFixed(2)}</td>
+          <td>${item.stock}</td>
+          <td>
+            <select class="cat-select" onchange="switchGroup(${item.id}, this.value)">
+              <option value="FOOD" ${item.group === 'FOOD' ? 'selected' : ''}>FOOD</option>
+              <option value="NON-FOOD" ${item.group === 'NON-FOOD' ? 'selected' : ''}>NON-FOOD</option>
+            </select>
+          </td>
+        </tr>
+      `;
+    }
+
+    window.switchGroup = function(id, newGroup) {
+      const target = classifiedItems.find(i => i.id === id);
+      if (target) {
+        target.group = newGroup;
+        renderTables();
+      }
+    };
+
+    document.getElementById('generateBtn').addEventListener('click', () => {
+      const raw = document.getElementById('rawInput').value;
+      const lines = raw.split(/?
+/).map(l => l.trim()).filter(Boolean);
+      if (lines.length === 0) {
+        alert('Mag-paste muna ng mga paninda sa box bago pindutin ang GENERATE.');
+        return;
+      }
+      // Skip header line if user pasted CSV headers
+      const filteredLines = lines.filter((l, idx) => !(idx === 0 && /productname|itemname|sku/i.test(l)));
+      classifiedItems = filteredLines.map((line, idx) => parseLine(line, idx));
+      renderTables();
+    });
+
+    document.getElementById('loadSampleBtn').addEventListener('click', () => {
+      document.getElementById('rawInput').value = [
+        'Lucky Me Pancit Canton Original, 16, 48',
+        'Safeguard Pure White 60g, 25, 12',
+        'Argentina Corned Beef 175g, 42, 24',
+        'Surf Powder Fabcon 65g, 15, 30',
+        'Nescafe Classic Stick 2g, 4, 120',
+        'Joy Dishwashing Liquid Sachet, 12, 40',
+        'Bear Brand Fortified 33g, 14, 35',
+        'Colgate Toothpaste Sachet, 10, 25',
+        'Silver Swan Soy Sauce 385ml, 24, 18',
+        'Zonrox Original Bleach 250ml, 22, 15'
+      ].join('
+');
+    });
+
+    document.getElementById('clearInputBtn').addEventListener('click', () => {
+      document.getElementById('rawInput').value = '';
+      classifiedItems = [];
+      renderTables();
+    });
+
+    function buildPosCsv(items) {
+      const header = 'SKU,ProductName,Category,Price,Stock,MinStock,Status';
+      const rows = items.map(i =>
+        `"${i.sku}","${i.name.replace(/"/g, '""')}","${i.group}",${i.price.toFixed(2)},${i.stock},5,${i.stock <= 5 ? 'RESTOCK' : 'OK'}`
+      );
+      return [header, ...rows].join('
+');
+    }
+
+    function buildStockListCsv(items) {
+      const header = 'SKU,ItemName,Category,OrderQty,Tag,Note';
+      const rows = items.map(i => {
+        const tag = i.group === 'FOOD' ? 'EXPIRY' : 'RESTOCK';
+        const note = i.group === 'FOOD' ? 'PAKI CHECK NG EXPIRATION' : 'Standard Restock';
+        return `"${i.sku}","${i.name.replace(/"/g, '""')}","${i.group}",10,"${tag}","${note}"`;
+      });
+      return [header, ...rows].join('
+');
+    }
+
+    function downloadCsv(filename, content) {
+      if (!classifiedItems.length) {
+        alert('Pindutin muna ang GENERATE & AI SORT bago mag-download.');
+        return;
+      }
+      const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    document.getElementById('dlFoodPosCsv').addEventListener('click', () =>
+      downloadCsv('dpv_pos_FOOD.csv', buildPosCsv(classifiedItems.filter(i => i.group === 'FOOD')))
+    );
+    document.getElementById('dlFoodStockCsv').addEventListener('click', () =>
+      downloadCsv('dpv_stocklist_FOOD.csv', buildStockListCsv(classifiedItems.filter(i => i.group === 'FOOD')))
+    );
+    document.getElementById('dlNonFoodPosCsv').addEventListener('click', () =>
+      downloadCsv('dpv_pos_NONFOOD.csv', buildPosCsv(classifiedItems.filter(i => i.group === 'NON-FOOD')))
+    );
+    document.getElementById('dlNonFoodStockCsv').addEventListener('click', () =>
+      downloadCsv('dpv_stocklist_NONFOOD.csv', buildStockListCsv(classifiedItems.filter(i => i.group === 'NON-FOOD')))
+    );
+    document.getElementById('dlAllPosCsv').addEventListener('click', () => {
+      const sorted = [
+        ...classifiedItems.filter(i => i.group === 'FOOD'),
+        ...classifiedItems.filter(i => i.group === 'NON-FOOD')
+      ];
+      downloadCsv('dpv_pos_SORTED_ALL.csv', buildPosCsv(sorted));
+    });
+    document.getElementById('dlAllStockCsv').addEventListener('click', () => {
+      const sorted = [
+        ...classifiedItems.filter(i => i.group === 'FOOD'),
+        ...classifiedItems.filter(i => i.group === 'NON-FOOD')
+      ];
+      downloadCsv('dpv_stocklist_SORTED_ALL.csv', buildStockListCsv(sorted));
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "name": "DPV StockList — 100% Offline Grocery & Restock",
+  "short_name": "DPV StockList",
+  "description": "100% Offline Grocery Ordering & Supplier Restock Companion App by DPV Digital Solutions.",
+  "start_url": "./stocklist.html",
+  "display": "standalone",
+  "background_color": "#0b1914",
+  "theme_color": "#10b981",
+  "icons": [
+    {
+      "src": "icon-stocklist-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

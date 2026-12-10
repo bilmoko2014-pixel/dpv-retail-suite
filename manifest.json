@@ -1,0 +1,15 @@
+{
+  "name": "DPV POS - Offline Point of Sale",
+  "short_name": "DPV POS",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#08120e",
+  "theme_color": "#10b981",
+  "icons": [
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

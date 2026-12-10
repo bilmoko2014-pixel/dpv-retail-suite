@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DPV StockList — 100% Offline Grocery & Supplier Restock</title>
+  <link rel="manifest" href="stocklist-manifest.json" />
+  <meta name="theme-color" content="#0f2e22" />
+  <link rel="stylesheet" href="stocklist-style.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-left">
+      <div class="mini-logo">DPV<span class="mini-dot"></span></div>
+      <div>
+        <h1 id="headerStoreTitle">DPV StockList</h1>
+        <span class="badge-offline">● 100% OFFLINE GROCERY & RESTOCK APP</span>
+      </div>
+    </div>
+    <nav class="tab-nav">
+      <button class="tab-btn active" data-tab="restockTab">Restock Checklist</button>
+      <button class="tab-btn" data-tab="masterTab">Master Grocery List</button>
+      <button class="tab-btn" data-tab="stockAiTab">⚡ AI Sorter</button>
+      <button class="tab-btn" data-tab="orderTab">Send Order</button>
+      <button class="tab-btn" data-tab="stockSettingsTab">Settings</button>
+    </nav>
+  </header>
+
+  <main class="main-container">
+    <!-- TAB 1: RESTOCK CHECKLIST -->
+    <section id="restockTab" class="tab-panel active">
+      <div class="panel-header">
+        <div>
+          <h2>Restock & Market Checklist</h2>
+          <p class="muted-text">Tap items to mark as checked/purchased while shopping.</p>
+        </div>
+        <div class="panel-actions">
+          <label class="btn-secondary file-label">
+            Import POS CSV
+            <input type="file" id="importPosCsvInput" accept=".csv" hidden />
+          </label>
+          <button id="loadLowStockBtn" class="btn-primary">Auto-Load Low Stock</button>
+        </div>
+      </div>
+
+      <div class="filter-bar">
+        <input type="text" id="checklistSearch" placeholder="Search item or reminder note..." />
+        <select id="checklistStatusFilter">
+          <option value="ALL">All Items</option>
+          <option value="NEEDED">Needed / To Buy</option>
+          <option value="SKIP">WAG KUMUHA (Skip)</option>
+          <option value="CHECKED">Checked / Done</option>
+        </select>
+      </div>
+
+      <div id="checklistContainer" class="checklist-grid"></div>
+    </section>
+
+    <!-- TAB 2: MASTER GROCERY LIST -->
+    <section id="masterTab" class="tab-panel">
+      <div class="panel-header">
+        <h2>Update Master Grocery List</h2>
+        <div class="panel-actions">
+          <button id="exportMasterCsvBtn" class="btn-secondary">Export Master CSV</button>
+          <button id="openMasterModalBtn" class="btn-primary">+ Add Grocery Item</button>
+        </div>
+      </div>
+
+      <div class="table-wrapper">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>SKU / Code</th>
+              <th>Item Name</th>
+              <th>Category</th>
+              <th>Order Qty</th>
+              <th>Priority / Tag</th>
+              <th>Reminder Note</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="masterTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 3: BUILT-IN AI SORTER (FOOD vs NON-FOOD) -->
+    <section id="stockAiTab" class="tab-panel">
+      <div class="order-card" style="margin-bottom:1.25rem;">
+        <h2>⚡ AI Smart Grocery Sorter (Food vs Non-Food)</h2>
+        <p class="muted-text" style="margin-bottom:0.85rem;">
+          I-paste ang magkahalong listahan ng bibilhin (<code>Pangalan ng Item, Order Qty</code> o pangalan lang per line). Kusang paghihiwalayin ng AI ang <strong>FOOD</strong> (may auto-tag na <code>PAKI CHECK NG EXPIRATION</code>) at <strong>NON-FOOD</strong>!
+        </p>
+        <div class="form-group">
+          <textarea id="aiStockRawInput" rows="7" placeholder="Halimbawa:
+Lucky Me Pancit Canton Original, 24
+Safeguard Pure White 60g, 12
+Argentina Corned Beef 175g, 12
+Surf Powder Fabcon 65g, 20
+Nescafe Classic Stick 2g, 50
+Joy Dishwashing Liquid Sachet, 30"></textarea>
+        </div>
+        <div class="order-actions">
+          <button id="aiStockGenerateBtn" class="btn-primary">⚡ GENERATE & AI SORT</button>
+          <button id="aiStockSampleBtn" class="btn-secondary">Load Sample List</button>
+          <button id="aiStockClearBtn" class="btn-secondary">Clear</button>
+          <button id="aiStockPushBtn" class="btn-primary" style="margin-left:auto;">➕ Add All Sorted to StockList</button>
+        </div>
+      </div>
+
+      <div class="form-row-2">
+        <div class="order-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.75rem;">
+            <h3>🍔 FOOD ITEMS (<span id="aiFoodCount">0</span>)</h3>
+            <button id="dlAiFoodCsvBtn" class="qty-btn">Download Food .CSV</button>
+          </div>
+          <div class="table-wrapper">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Item Name</th>
+                  <th>Qty</th>
+                  <th>Tag</th>
+                  <th>Group</th>
+                </tr>
+              </thead>
+              <tbody id="aiFoodTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="order-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.75rem;">
+            <h3>🧴 NON-FOOD ITEMS (<span id="aiNonFoodCount">0</span>)</h3>
+            <button id="dlAiNonFoodCsvBtn" class="qty-btn">Download Non-Food .CSV</button>
+          </div>
+          <div class="table-wrapper">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Item Name</th>
+                  <th>Qty</th>
+                  <th>Tag</th>
+                  <th>Group</th>
+                </tr>
+              </thead>
+              <tbody id="aiNonFoodTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: SEND ORDER SUMMARY -->
+    <section id="orderTab" class="tab-panel">
+      <div class="order-card">
+        <h2>Supplier Order Summary</h2>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="storeNameInput">Store Name</label>
+            <input type="text" id="storeNameInput" placeholder="e.g., DPV Sari-Sari & Grocery" />
+          </div>
+          <div class="form-group">
+            <label for="supplierEmailInput">Supplier Email (Optional)</label>
+            <input type="email" id="supplierEmailInput" placeholder="supplier@example.com" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="orderPreviewText">Generated Order List (Ready to Copy or Email)</label>
+          <textarea id="orderPreviewText" rows="12" readonly></textarea>
+        </div>
+
+        <div class="order-actions">
+          <button id="copyOrderBtn" class="btn-secondary">Copy Order List</button>
+          <button id="downloadOrderTxtBtn" class="btn-secondary">Save Offline .TXT</button>
+          <button id="sendEmailOrderBtn" class="btn-primary">Send Order via Email</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: SETTINGS & CSV RESET -->
+    <section id="stockSettingsTab" class="tab-panel">
+      <div class="order-card">
+        <h2>Settings & Reset CSV Data</h2>
+        <p class="muted-text" style="margin-bottom:1rem;">
+          Gamitin ito kung gusto mong burahin ang lahat ng lumang .CSV / Master Grocery List items para malinis bago mag-import ng bagong .CSV file.
+        </p>
+        <button id="resetStockCsvBtn" class="btn-danger-sm">Reset / Clear All CSV & Grocery List</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    Powered by DPV Digital Solutions • © 2026
+  </footer>
+
+  <!-- MODAL: ADD / EDIT MASTER ITEM -->
+  <div id="masterModal" class="modal hidden">
+    <div class="modal-content">
+      <h3 id="masterModalTitle">Add Master Grocery Item</h3>
+      <form id="masterForm">
+        <input type="hidden" id="itemId" />
+        <div class="form-group">
+          <label for="itemSku">SKU / Barcode</label>
+          <input type="text" id="itemSku" required placeholder="e.g., 4800016644801" />
+        </div>
+        <div class="form-group">
+          <label for="itemName">Item Name</label>
+          <input type="text" id="itemName" required placeholder="e.g., Lucky Me Pancit Canton Original" />
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="itemCategory">Category</label>
+            <input type="text" id="itemCategory" required placeholder="e.g., FOOD or NON-FOOD" />
+          </div>
+          <div class="form-group">
+            <label for="itemOrderQty">Order Qty</label>
+            <input type="number" id="itemOrderQty" min="0" value="10" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="itemTag">Status / Reminder Tag</label>
+          <select id="itemTag">
+            <option value="RESTOCK">RESTOCK (Kailangan Bilhin)</option>
+            <option value="EXPIRY">PAKI CHECK NG EXPIRATION</option>
+            <option value="SKIP">WAG KUMUHA (Overstocked)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="itemNote">Custom Reminder Note</label>
+          <input type="text" id="itemNote" placeholder="e.g., PAKI CHECK NG EXPIRATION / 2 boxes only" />
+        </div>
+        <div class="modal-actions">
+          <button type="button" id="closeMasterModalBtn" class="btn-secondary">Cancel</button>
+          <button type="submit" class="btn-primary">Save Item</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="stocklist-app.js"></script>
+</body>
+</html>

@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DPV POS — 100% Offline Point of Sale & Inventory</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="icon-512.png" />
+  <meta name="theme-color" content="#0f2e22" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="splashScreen" class="splash-screen">
+    <div class="splash-content">
+      <div class="dpv-logo-mark">
+        <span class="dpv-letters">DPV</span>
+        <span class="dpv-glow-node"></span>
+      </div>
+      <div class="dpv-brand-sub">DIGITAL SOLUTIONS</div>
+      <div class="splash-loader"></div>
+    </div>
+    <footer class="splash-footer">Powered by DPV Digital Solutions • © 2026</footer>
+  </div>
+
+  <header class="app-header">
+    <div class="header-left">
+      <div class="mini-logo">DPV<span class="mini-dot"></span></div>
+      <div>
+        <h1 id="headerStoreName">DPV POS</h1>
+        <span class="badge-offline" id="offlineStatus">● 100% OFFLINE READY</span>
+      </div>
+    </div>
+    <nav class="tab-nav">
+      <button class="tab-btn active" data-tab="posTab">Cashier / POS</button>
+      <button class="tab-btn" data-tab="inventoryTab">Inventory</button>
+      <button class="tab-btn" data-tab="aiSorterTab">⚡ AI Sorter</button>
+      <button class="tab-btn" data-tab="salesTab">Sales History</button>
+      <button class="tab-btn" data-tab="settingsTab">Settings</button>
+    </nav>
+  </header>
+
+  <main class="main-container">
+    <!-- TAB 1: CASHIER / POS -->
+    <section id="posTab" class="tab-panel active">
+      <div class="pos-layout">
+        <div class="products-section">
+          <div class="search-bar">
+            <input type="text" id="posSearch" placeholder="Scan barcode or search product name..." autofocus />
+            <button type="button" id="openScannerBtn" class="btn-secondary" title="Scan Barcode with Camera">📷 Scan</button>
+            <select id="categoryFilter">
+              <option value="ALL">All Categories</option>
+            </select>
+          </div>
+          <div id="productGrid" class="product-grid"></div>
+        </div>
+
+        <aside class="cart-section">
+          <div class="cart-header">
+            <h2>Current Order</h2>
+            <button id="clearCartBtn" class="btn-danger-sm">Clear</button>
+          </div>
+          <div id="cartItems" class="cart-items"></div>
+          <div class="cart-summary">
+            <div class="summary-row">
+              <span>Items:</span>
+              <span id="cartCount">0</span>
+            </div>
+            <div class="summary-row total-row">
+              <span>TOTAL:</span>
+              <span id="cartTotal">₱0.00</span>
+            </div>
+            <div class="payment-box">
+              <label for="cashInput">Cash Tendered (₱)</label>
+              <input type="number" id="cashInput" min="0" step="0.01" placeholder="0.00" />
+              <div class="quick-cash">
+                <button type="button" class="quick-btn" data-amt="exact">Exact</button>
+                <button type="button" class="quick-btn" data-amt="50">₱50</button>
+                <button type="button" class="quick-btn" data-amt="100">₱100</button>
+                <button type="button" class="quick-btn" data-amt="500">₱500</button>
+                <button type="button" class="quick-btn" data-amt="1000">₱1000</button>
+              </div>
+              <div class="summary-row change-row">
+                <span>Change:</span>
+                <span id="changeAmount">₱0.00</span>
+              </div>
+            </div>
+            <button id="checkoutBtn" class="btn-primary-lg">COMPLETE SALE</button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- TAB 2: INVENTORY -->
+    <section id="inventoryTab" class="tab-panel">
+      <div class="panel-header">
+        <h2>Product Inventory</h2>
+        <div class="panel-actions">
+          <button id="exportInventoryCsvBtn" class="btn-secondary">Export CSV (For DPV StockList)</button>
+          <label class="btn-secondary file-label">
+            Import CSV
+            <input type="file" id="importInventoryCsvInput" accept=".csv" hidden />
+          </label>
+          <button id="openAddProductModalBtn" class="btn-primary">+ Add Product</button>
+        </div>
+      </div>
+      <div class="table-wrapper">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Barcode / SKU</th>
+              <th>Product Name</th>
+              <th>Category</th>
+              <th>Price (₱)</th>
+              <th>Stock</th>
+              <th>Min Alert</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="inventoryTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 3: BUILT-IN AI SORTER (FOOD vs NON-FOOD) -->
+    <section id="aiSorterTab" class="tab-panel">
+      <div class="card" style="margin-bottom:1.25rem;">
+        <h2>⚡ AI Smart CSV Sorter (Food vs Non-Food)</h2>
+        <p class="muted-text" style="margin-bottom:0.85rem;">
+          I-paste ang magkahalong listahan ng paninda (<code>Pangalan ng Item, Presyo, Stock</code> o pangalan lang per line). Kusang paghihiwalayin ng AI ang <strong>FOOD</strong> at <strong>NON-FOOD</strong>!
+        </p>
+        <div class="form-group">
+          <textarea id="aiRawInput" rows="7" style="width:100%;background:#0b1914;border:1px solid #244d3e;color:#f3f7f5;padding:0.75rem;border-radius:8px;font-family:monospace;" placeholder="Halimbawa:
+Lucky Me Pancit Canton Original, 16, 48
+Safeguard Pure White 60g, 25, 12
+Argentina Corned Beef 175g, 42, 24
+Surf Powder Fabcon 65g, 15, 30
+Nescafe Classic Stick 2g, 4, 120
+Joy Dishwashing Liquid Sachet, 12, 40"></textarea>
+        </div>
+        <div class="panel-actions">
+          <button id="aiGenerateBtn" class="btn-primary">⚡ GENERATE & AI SORT</button>
+          <button id="aiLoadSampleBtn" class="btn-secondary">Load Sample List</button>
+          <button id="aiClearBtn" class="btn-secondary">Clear</button>
+          <button id="aiPushToPosBtn" class="btn-primary" style="margin-left:auto;">➕ Add All Sorted to POS Inventory</button>
+        </div>
+      </div>
+
+      <div class="settings-grid">
+        <div class="card">
+          <div class="panel-header">
+            <h3>🍔 FOOD ITEMS (<span id="aiPosFoodCount">0</span>)</h3>
+            <button id="dlAiPosFoodBtn" class="btn-secondary">Download Food .CSV</button>
+          </div>
+          <div class="table-wrapper">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Price</th>
+                  <th>Stock</th>
+                  <th>Group</th>
+                </tr>
+              </thead>
+              <tbody id="aiPosFoodBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="panel-header">
+            <h3>🧴 NON-FOOD ITEMS (<span id="aiPosNonFoodCount">0</span>)</h3>
+            <button id="dlAiPosNonFoodBtn" class="btn-secondary">Download Non-Food .CSV</button>
+          </div>
+          <div class="table-wrapper">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Price</th>
+                  <th>Stock</th>
+                  <th>Group</th>
+                </tr>
+              </thead>
+              <tbody id="aiPosNonFoodBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: SALES HISTORY -->
+    <section id="salesTab" class="tab-panel">
+      <div class="panel-header">
+        <h2>Sales & Daily Summary</h2>
+        <div class="panel-actions">
+          <button id="exportSalesCsvBtn" class="btn-secondary">Export Sales CSV</button>
+          <button id="clearSalesBtn" class="btn-danger-sm">Reset History</button>
+        </div>
+      </div>
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <span class="kpi-label">Today's Sales</span>
+          <strong class="kpi-value" id="todaySalesKpi">₱0.00</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Total Transactions</span>
+          <strong class="kpi-value" id="totalTxKpi">0</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Low Stock Items</span>
+          <strong class="kpi-value warning" id="lowStockKpi">0</strong>
+        </div>
+      </div>
+      <div class="table-wrapper">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Receipt #</th>
+              <th>Date & Time</th>
+              <th>Items</th>
+              <th>Total (₱)</th>
+              <th>Cash (₱)</th>
+              <th>Change (₱)</th>
+              <th>Receipt</th>
+            </tr>
+          </thead>
+          <tbody id="salesTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 5: SETTINGS & CSV RESET -->
+    <section id="settingsTab" class="tab-panel">
+      <div class="settings-grid">
+        <div class="card">
+          <h3>Store Profile & Printer</h3>
+          <div class="form-group">
+            <label for="settingStoreName">Store Name</label>
+            <input type="text" id="settingStoreName" placeholder="e.g., Juan's Sari-Sari & Grocery" />
+          </div>
+          <div class="form-group">
+            <label for="settingStoreAddress">Store Address / Contact</label>
+            <input type="text" id="settingStoreAddress" placeholder="e.g., Brgy. San Isidro, Angono, Rizal" />
+          </div>
+          <div class="form-group">
+            <label for="settingReceiptNote">Receipt Footer Message</label>
+            <input type="text" id="settingReceiptNote" placeholder="Salamat sa pagbili!" />
+          </div>
+          <div class="form-group">
+            <label for="settingPaperWidth">Thermal Receipt Paper Width</label>
+            <select id="settingPaperWidth">
+              <option value="58mm">58mm (Standard Mobile Bluetooth Printer)</option>
+              <option value="80mm">80mm (Desktop POS Thermal Printer)</option>
+            </select>
+          </div>
+          <button id="saveSettingsBtn" class="btn-primary">Save Store Settings</button>
+        </div>
+
+        <div class="card">
+          <h3>License, Backup & CSV Reset</h3>
+          <p class="muted-text">System Status: <strong class="text-emerald">Active Offline License</strong></p>
+          <p class="muted-text">All data is stored locally on this device (Zero Internet Required).</p>
+          <hr class="divider" />
+          <div class="backup-actions">
+            <button id="backupJsonBtn" class="btn-secondary">Download Full Backup (.JSON)</button>
+            <label class="btn-secondary file-label">
+              Restore Backup (.JSON)
+              <input type="file" id="restoreJsonInput" accept=".json" hidden />
+            </label>
+          </div>
+          <hr class="divider" />
+          <div>
+            <p class="muted-text" style="margin-bottom:0.6rem;"><strong>Reset CSV / Inventory Data:</strong> Buburahin lahat ng lumang produkto at CSV items para malinis bago mag-import ng bagong .CSV file.</p>
+            <button id="resetCsvDataBtn" class="btn-danger-sm">Reset / Clear All CSV Inventory</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    Powered by DPV Digital Solutions • © 2026
+  </footer>
+
+  <!-- MODAL: BARCODE SCANNER (CAMERA + MANUAL/USB BARCODE) -->
+  <div id="scannerModal" class="modal hidden">
+    <div class="modal-content">
+      <h3>📷 Barcode Scanner</h3>
+      <p class="muted-text" style="margin-bottom:0.75rem;">Itapat ang barcode sa camera o i-type/scan gamit ang USB scanner.</p>
+      <div style="background:#000;border-radius:8px;overflow:hidden;margin-bottom:0.75rem;text-align:center;">
+        <video id="scannerVideo" playsinline style="width:100%;max-height:240px;object-fit:cover;"></video>
+      </div>
+      <div id="scannerStatus" class="muted-text" style="margin-bottom:0.75rem;">Initializing camera...</div>
+      <div class="form-group">
+        <label for="manualBarcodeInput">Manual / USB Barcode Input</label>
+        <input type="text" id="manualBarcodeInput" placeholder="Scan or type barcode then press Enter..." />
+      </div>
+      <div class="modal-actions">
+        <button type="button" id="closeScannerModalBtn" class="btn-secondary">Close Scanner</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD / EDIT PRODUCT -->
+  <div id="productModal" class="modal hidden">
+    <div class="modal-content">
+      <h3 id="productModalTitle">Add Product</h3>
+      <form id="productForm">
+        <input type="hidden" id="prodId" />
+        <div class="form-group">
+          <label for="prodSku">Barcode / SKU</label>
+          <input type="text" id="prodSku" required placeholder="e.g., 4800016644801" />
+        </div>
+        <div class="form-group">
+          <label for="prodName">Product Name</label>
+          <input type="text" id="prodName" required placeholder="e.g., Lucky Me Pancit Canton Original" />
+        </div>
+        <div class="form-group">
+          <label for="prodCategory">Category</label>
+          <input type="text" id="prodCategory" required placeholder="e.g., FOOD or NON-FOOD" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="prodPrice">Selling Price (₱)</label>
+            <input type="number" id="prodPrice" step="0.01" min="0" required />
+          </div>
+          <div class="form-group">
+            <label for="prodStock">Current Stock</label>
+            <input type="number" id="prodStock" min="0" required />
+          </div>
+          <div class="form-group">
+            <label for="prodMinStock">Low Stock Alert</label>
+            <input type="number" id="prodMinStock" min="0" value="5" required />
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" id="closeProductModalBtn" class="btn-secondary">Cancel</button>
+          <button type="submit" class="btn-primary">Save Product</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: RECEIPT PREVIEW -->
+  <div id="receiptModal" class="modal hidden">
+    <div class="modal-content receipt-modal-box">
+      <div id="receiptPrintable" class="receipt-paper"></div>
+      <div class="modal-actions">
+        <button type="button" id="printReceiptBtn" class="btn-primary">Print Receipt</button>
+        <button type="button" id="closeReceiptModalBtn" class="btn-secondary">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
