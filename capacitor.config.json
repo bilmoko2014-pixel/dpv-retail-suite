@@ -1,0 +1,9 @@
+{
+  "appId": "com.dpvdigitalsolutions.pos",
+  "appName": "DPV POS",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "android": {
+    "allowMixedContent": true
+  }
+}
